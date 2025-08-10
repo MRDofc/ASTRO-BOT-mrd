@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Astro Voice Robot</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+
+        .container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        h1 {
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        .robot-head {
+            width: 300px;
+            height: 300px;
+            background: linear-gradient(145deg, #4a5568, #2d3748);
+            border-radius: 20px;
+            position: relative;
+            margin: 20px auto;
+            box-shadow: 
+                inset 0 4px 8px rgba(255,255,255,0.2),
+                0 10px 20px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .antenna {
+            width: 4px;
+            height: 30px;
+            background: #718096;
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+        }
+
+        .antenna::after {
+            content: '';
+            width: 12px;
+            height: 12px;
+            background: #f56565;
+            border-radius: 50%;
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: blink 2s infinite;
+        }
+
+        .eyes {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 60px;
+            padding: 0 40px;
+        }
+
+        .eye {
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle at 30% 30%, #4299e1, #2b6cb0);
+            border-radius: 50%;
+            position: relative;
+            transition: all 0.4s ease;
+            box-shadow: 
+                inset 0 2px 4px rgba(255,255,255,0.3),
+                0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .eye::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            transition: all 0.4s ease;
+        }
+
+        .mouth {
+            width: 100px;
+            height: 50px;
+            border: 4px solid #4a5568;
+            border-radius: 0 0 50px 50px;
+            border-top: none;
+            margin: 40px auto 0;
+            transition: all 0.4s ease;
+            position: relative;
+        }
+
+        .voice-controls {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .mic-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(45deg, #e53e3e, #fc8181);
+            color: white;
+            font-size: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(229, 62, 62, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mic-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(229, 62, 62, 0.6);
+        }
+
+        .mic-btn.listening {
+            background: linear-gradient(45deg, #48bb78, #68d391);
+            animation: pulse 1.5s infinite;
+            box-shadow: 0 6px 20px rgba(72, 187, 120, 0.6);
+        }
+
+        .mic-btn.processing {
+            background: linear-gradient(45deg, #ed8936, #f6ad55);
+            animation: spin 2s linear infinite;
+        }
+
+        .voice-status {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 15px 25px;
+            margin: 0 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            min-width: 200px;
+            font-weight: bold;
+        }
+
+        .response {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 15px;
+            min-height: 50px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            font-size: 18px;
+        }
+
+        /* Happy expression */
+        .happy .eye {
+            transform: scale(1.2);
+            background: radial-gradient(circle at 30% 30%, #48bb78, #38a169);
+        }
+
+        .happy .mouth {
+            border-color: #48bb78;
+            border-radius: 50px 50px 0 0;
+            border-bottom: none;
+            border-top: 4px solid #48bb78;
+            transform: rotate(180deg);
+            margin-top: 20px;
+        }
+
+        .happy .antenna::after {
+            background: #48bb78;
+            animation: blink 1s infinite;
+        }
+
+        /* Sad expression */
+        .sad .eye {
+            transform: scaleY(0.7);
+            background: radial-gradient(circle at 30% 30%, #9f7aea, #805ad5);
+        }
+
+        .sad .mouth {
+            border-color: #9f7aea;
+            transform: scaleY(0.5) translateY(20px);
+        }
+
+        .sad .antenna::after {
+            background: #9f7aea;
+            animation: blink 3s infinite;
+        }
+
+        /* Neutral/Hello expression */
+        .neutral .eye {
+            animation: wink 2s infinite alternate;
+        }
+
+        /* Listening animation */
+        .listening-mode .eye {
+            background: radial-gradient(circle at 30% 30%, #48bb78, #38a169);
+            animation: listen-pulse 1s infinite alternate;
+        }
+
+        .listening-mode .antenna::after {
+            background: #48bb78;
+            animation: fast-blink 0.5s infinite;
+        }
+
+        .error {
+            background: rgba(229, 62, 62, 0.2) !important;
+            border-color: rgba(229, 62, 62, 0.4) !important;
+            color: #fc8181 !important;
+        }
+
+        .support-note {
+            margin-top: 20px;
+            padding: 10px;
+            background: rgba(66, 153, 225, 0.2);
+            border-radius: 10px;
+            border: 1px solid rgba(66, 153, 225, 0.3);
+            font-size: 14px;
+            color: #90cdf4;
+        }
+
+        @keyframes blink {
+            0%, 90% { opacity: 1; }
+            95% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes fast-blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        @keyframes wink {
+            0%, 80% { transform: scale(1); }
+            85%, 90% { transform: scale(1.1); }
+            95%, 100% { transform: scale(1); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes listen-pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.15); opacity: 0.8; }
+        }
+
+        @media (max-width: 600px) {
+            .robot-head {
+                width: 250px;
+                height: 250px;
+            }
+            
+            .voice-controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .voice-status {
+                min-width: 150px;
+                margin: 10px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ Astro Voice Robot</h1>
+        
+        <div class="robot-head neutral" id="robotHead">
+            <div class="antenna"></div>
+            <div class="eyes">
+                <div class="eye"></div>
+                <div class="eye"></div>
+            </div>
+            <div class="mouth"></div>
+        </div>
+
+        <div class="voice-controls">
+            <button class="mic-btn" id="micBtn" onclick="toggleListening()">
+                🎤
+            </button>
+            
+            <div class="voice-status" id="voiceStatus">
+                🎤 Microphone බොත්තම ඔබන්න
+            </div>
+        </div>
+
+        <div class="response" id="response">
+            👋 Hello! මම Astro! Microphone button එක click කරලා මා සමඟ කතා කරන්න!
+        </div>
+
+        <div class="support-note">
+            💡 <strong>Troubleshooting:</strong><br>
+            • Chrome හෝ Edge browser භාවිතා කරන්න<br>
+            • Browser address bar එකේ 🎤 icon click කරලා microphone allow කරන්න<br>
+            • "Hello", "happy", "sad" English වලින් කියන්න<br>
+            • HTTPS site එකක නම් වඩා හොඳයි
+        </div>
+    </div>
+
+    <script>
+        let isListening = false;
+        let recognition;
+        const robotHead = document.getElementById('robotHead');
+        const responseDiv = document.getElementById('response');
+        const micBtn = document.getElementById('micBtn');
+        const voiceStatus = document.getElementById('voiceStatus');
+
+        // Check if browser supports speech recognition
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US'; // English for better compatibility
+
+            recognition.onstart = function() {
+                isListening = true;
+                micBtn.classList.add('listening');
+                robotHead.classList.add('listening-mode');
+                voiceStatus.textContent = '👂 සවන් දෙමින්...';
+                voiceStatus.classList.remove('error');
+            };
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript.toLowerCase();
+                voiceStatus.textContent = '🧠 සැකසෙමින්...';
+                micBtn.classList.remove('listening');
+                micBtn.classList.add('processing');
+                robotHead.classList.remove('listening-mode');
+                
+                setTimeout(() => {
+                    processVoiceInput(transcript);
+                }, 1000);
+            };
+
+            recognition.onerror = function(event) {
+                let errorMsg = '❌ ශ්‍රවණ දෝෂයකි';
+                
+                switch(event.error) {
+                    case 'no-speech':
+                        errorMsg = '🔇 කතාවක් ඇසුණේ නැත';
+                        break;
+                    case 'audio-capture':
+                        errorMsg = '🎤 Microphone ගැටලුවකි';
+                        break;
+                    case 'not-allowed':
+                        errorMsg = '🚫 Microphone permission නැත';
+                        break;
+                    case 'network':
+                        errorMsg = '🌐 Network ගැටලුවකි';
+                        break;
+                }
+                
+                voiceStatus.textContent = errorMsg;
+                voiceStatus.classList.add('error');
+                resetMicButton();
+            };
+
+            recognition.onend = function() {
+                resetMicButton();
+            };
+        }
+
+        function toggleListening() {
+            if (!recognition) {
+                voiceStatus.textContent = '❌ Browser එක voice recognition support කරන්නේ නැත';
+                voiceStatus.classList.add('error');
+                setResponse("😔 Sorry! ඔබේ browser එකේ voice recognition නැත. Chrome හෝ Edge භාවිතා කරන්න.", 'sad');
+                return;
+            }
+
+            if (isListening) {
+                recognition.stop();
+                return;
+            }
+
+            // Check for HTTPS
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+                voiceStatus.textContent = '🔒 HTTPS connection අවශ්‍යයි';
+                voiceStatus.classList.add('error');
+                setResponse("🔒 Voice recognition සඳහා secure connection (HTTPS) අවශ්‍යයි!", 'sad');
+                return;
+            }
+
+            // Request microphone permission first
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(function(stream) {
+                    // Permission granted, stop the stream and start recognition
+                    stream.getTracks().forEach(track => track.stop());
+                    
+                    try {
+                        voiceStatus.textContent = '🎤 ආරම්භ වෙමින්...';
+                        recognition.start();
+                    } catch (error) {
+                        console.error('Recognition start error:', error);
+                        voiceStatus.textContent = '❌ Voice recognition ආරම්භ කිරීමේ දෝෂයකි';
+                        voiceStatus.classList.add('error');
+                        setResponse("😔 Voice recognition ආරම්භ වුණේ නැත. Browser restart කරලා නැවත try කරන්න.", 'sad');
+                    }
+                })
+                .catch(function(error) {
+                    console.error('Microphone permission error:', error);
+                    let errorMsg = '🎤 Microphone permission නොදුන්නා';
+                    
+                    if (error.name === 'NotFoundError') {
+                        errorMsg = '🎤 Microphone හමු නොවුණා';
+                    } else if (error.name === 'NotAllowedError') {
+                        errorMsg = '🚫 Microphone permission deny කළා';
+                    } else if (error.name === 'NotReadableError') {
+                        errorMsg = '🔧 Microphone අනෙක් app එකකින් use වෙනවා';
+                    }
+                    
+                    voiceStatus.textContent = errorMsg;
+                    voiceStatus.classList.add('error');
+                    setResponse("🎤 Microphone permission දෙන්න. Browser settings වල microphone enable කරන්න!", 'sad');
+                });
+        }
+
+        function resetMicButton() {
+            isListening = false;
+            micBtn.classList.remove('listening', 'processing');
+            robotHead.classList.remove('listening-mode');
+            
+            setTimeout(() => {
+                if (voiceStatus.textContent.includes('සවන්') || voiceStatus.textContent.includes('සැකසෙමින්')) {
+                    voiceStatus.textContent = '🎤 Microphone බොත්තම ඔබන්න';
+                    voiceStatus.classList.remove('error');
+                }
+            }, 2000);
+        }
+
+        function processVoiceInput(transcript) {
+            voiceStatus.textContent = `🎯 ඇසුණේ: "${transcript}"`;
+            
+            // Check for greetings (English for better recognition)
+            if (transcript.includes('hello') || transcript.includes('hi') || transcript.includes('hey')) {
+                setResponse("👋 Hello! ඔබට කොහොමද? මම Astro, ඔබේ voice-activated රොබෝ මිත්‍රයා!", 'neutral');
+            }
+            // Check for happiness
+            else if (transcript.includes('happy') || transcript.includes('good') || transcript.includes('great') || 
+                     transcript.includes('nice') || transcript.includes('සතුටින්') || transcript.includes('සතුටුයි')) {
+                setResponse("😊 වාව්! ඔබ happy කියන එක ඇසීම මට ගොඩක් සතුටුයි! මම ද සතුටින්!", 'happy');
+            }
+            // Check for sadness
+            else if (transcript.includes('sad') || transcript.includes('bad') || transcript.includes('angry') || 
+                     transcript.includes('upset') || transcript.includes('දුකයි') || transcript.includes('හොදින්')) {
+                setResponse("😢 අපෝ... ඔබ sad කියන එක ඇසීම ගැන මට දුකයි. සියල්ල හොඳ වෙයි!", 'sad');
+            }
+            // Default responses
+            else {
+                const responses = [
+                    "🎙️ ඔබේ voice එක මට ඇසුණා! ඒක ලස්සනයි!",
+                    "🤖 Voice recognition වැඩ කරනවා! මම Astro!",
+                    "✨ ඔබ සමඟ voice වලින් කතා කරන්න මම කැමතියි!",
+                    "🌟 ඔබේ කතාව මට හොඳින් තේරුණා!"
+                ];
+                const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                setResponse(randomResponse, 'neutral');
+            }
+
+            resetMicButton();
+        }
+
+        function setResponse(text, emotion) {
+            // Remove existing emotion classes
+            robotHead.classList.remove('happy', 'sad', 'neutral');
+            
+            // Add new emotion class
+            robotHead.classList.add(emotion);
+            
+            // Update response text with typing effect
+            responseDiv.innerHTML = '';
+            let i = 0;
+            const typeWriter = () => {
+                if (i < text.length) {
+                    responseDiv.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(typeWriter, 50);
+                }
+            };
+            typeWriter();
+
+            // Reset to neutral after 5 seconds
+            setTimeout(() => {
+                if (robotHead.classList.contains(emotion)) {
+                    robotHead.classList.remove(emotion);
+                    robotHead.classList.add('neutral');
+                }
+            }, 5000);
+        }
+
+        // Initial greeting
+        setTimeout(() => {
+            setResponse("🎙️ Voice mode ready! Microphone button එක click කරලා 'Hello', 'සතුටින්', හෝ 'හොදින්' කියන්න!", 'neutral');
+        }, 1000);
+
+        // Add keyboard shortcut for spacebar
+        document.addEventListener('keydown', function(e) {
+            if (e.code === 'Space' && !e.target.matches('input')) {
+                e.preventDefault();
+                toggleListening();
+            }
+        });
+    </script>
+</body>
+  </html>
